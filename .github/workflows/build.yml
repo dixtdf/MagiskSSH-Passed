@@ -94,9 +94,13 @@ jobs:
           build_log="$RUNNER_TEMP/magiskssh-build.log"
           if ! timeout 30m make -C "$UPSTREAM_DIR" -f all_arches.mk -j4 zip 2>&1 | tee "$build_log"; then
             error_line=$(grep -E 'error:|Error:|undefined reference|No rule to make|cannot find|FAILED' "$build_log" | tail -n 1 || true)
-            if [ -n "$error_line" ]; then
-              echo "::error title=MagiskSSH build failure::$error_line"
+            if [ -z "$error_line" ]; then
+              error_line=$(tail -n 30 "$build_log" | tr '\n' ' ' | cut -c1-4000)
             fi
+            error_line=${error_line//'%'/'%25'}
+            error_line=${error_line//$'\r'/'%0D'}
+            error_line=${error_line//$'\n'/'%0A'}
+            echo "::error title=MagiskSSH build failure::$error_line"
             tail -n 80 "$build_log"
             exit 1
           fi
