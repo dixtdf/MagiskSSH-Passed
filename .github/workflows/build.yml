@@ -20,6 +20,7 @@ env:
   UPSTREAM_REPOSITORY: https://gitlab.com/d4rcm4rc/MagiskSSH.git
   UPSTREAM_REF: 7594c5fe6a96df6167c83763505c8d6d32fca9e5
   ANDROID_NDK_VERSION: 29.0.13113456
+  ANDROID_PLATFORM: 23
 
 jobs:
   build:
@@ -77,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make -C "$UPSTREAM_DIR" -f all_arches.mk prepare_openssh
+          make -C "$UPSTREAM_DIR" -f all_arches.mk ANDROID_PLATFORM="$ANDROID_PLATFORM" prepare_openssh
           source_dir="$UPSTREAM_DIR/src/openssh/openssh-10.5p1"
           test -d "$source_dir"
           patch --batch --forward --strip=1 -d "$source_dir" \
@@ -92,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           build_log="$RUNNER_TEMP/magiskssh-build.log"
-          if ! timeout 30m make -C "$UPSTREAM_DIR" -f all_arches.mk -j4 zip 2>&1 | tee "$build_log"; then
+          if ! timeout 30m make -C "$UPSTREAM_DIR" -f all_arches.mk ANDROID_PLATFORM="$ANDROID_PLATFORM" -j4 zip 2>&1 | tee "$build_log"; then
             error_line=$(grep -E 'error:|Error:|undefined reference|No rule to make|cannot find|FAILED' "$build_log" | tail -n 1 || true)
             if [ -z "$error_line" ]; then
               error_line=$(tail -n 30 "$build_log" | tr '\n' ' ' | cut -c1-4000)
@@ -106,8 +107,8 @@ jobs:
           fi
           package=$(find "$UPSTREAM_DIR" -maxdepth 1 -type f -name 'magisk_ssh_*.zip' -print -quit)
           test -n "$package"
-          unzip -p "$package" module.prop | grep -q '^version=v0.28-passed.1$'
-          unzip -p "$package" module.prop | grep -q '^versionCode=2801$'
+          unzip -p "$package" module.prop | grep -q '^version=v0.28-passed.2$'
+          unzip -p "$package" module.prop | grep -q '^versionCode=2802$'
           for arch in arm arm64 x86 x86_64; do
             unzip -l "$package" | grep -q "arch/$arch/bin/sshpasswd"
           done

@@ -20,7 +20,7 @@ GitHub Actions 会在构建时固定检出上游 `d4rcm4rc/MagiskSSH` 的提交
 
 - 目标设备：Xiaomi MiTV4A，Android 6.0.1，`armeabi-v7a`，已安装 Magisk。
 - ZIP 同时包含 `arm`、`arm64`、`x86` 和 `x86_64` 架构；电视使用 `arm` 架构。
-- 模块 ID 仍为 `ssh`，版本号为 `v0.28-passed.1`、`versionCode=2801`，用于覆盖同 ID 的旧安装。
+- 模块 ID 仍为 `ssh`，版本号为 `v0.28-passed.2`、`versionCode=2802`，用于覆盖同 ID 的旧安装。
 - 本模块不要和提供同一 SSH 服务/端口的旧 `c-module` 并存；升级前先停止或卸载旧模块。
 - 如果启动后异常，先在 Magisk 中禁用/移除本模块。能用 root ADB 时也可以执行
   `adb shell su -c 'touch /data/adb/modules/ssh/disable'` 后重启；需要永久移除时将

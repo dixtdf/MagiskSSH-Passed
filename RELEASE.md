@@ -9,7 +9,7 @@
 - 无密码记录时的初始密码为 `password`。
 - 增加 `sshpasswd` 用于 root 登录后的密码修改。
 - 密码文件使用随机盐 PBKDF2-HMAC-SHA256，原子替换并设置为 0600。
-- 模块版本为 `v0.28-passed.1`（`versionCode=2801`），覆盖同 ID 的旧版本。
+- 模块版本为 `v0.28-passed.2`（`versionCode=2802`），目标 API 23，覆盖同 ID 的旧版本。
 - 兼容目标为已安装 Magisk 的 Xiaomi MiTV4A / Android 6.0.1 / `armeabi-v7a`。
 
 安全提醒：安装后应立即执行 `sshpasswd` 修改默认密码，并仅在隔离内网使用。

@@ -7,8 +7,8 @@ index cfb695b..1a4d5bb 100644
  name=SSH for Magisk
 -version=v0.28
 -versionCode=28
-+version=v0.28-passed.1
-+versionCode=2801
++version=v0.28-passed.2
++versionCode=2802
  author=D4rCM4rC and Contributors
  description=OpenSSH and Rsync bundled with simple start scripts for Android with Magisk
  updateJson=https://gitlab.com/d4rcm4rc/MagiskSSH/-/raw/main/update.json
