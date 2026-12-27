@@ -104,7 +104,7 @@ jobs:
             tail -n 80 "$build_log"
             exit 1
           fi
-          package=$(find "$UPSTREAM_DIR/build" -maxdepth 1 -type f -name 'magisk_ssh_*.zip' -print -quit)
+          package=$(find "$UPSTREAM_DIR" -maxdepth 1 -type f -name 'magisk_ssh_*.zip' -print -quit)
           test -n "$package"
           unzip -l "$package" | grep -q 'arch/arm/bin/sshpasswd'
           unzip -l "$package" | grep -q 'common/sshd_config'
