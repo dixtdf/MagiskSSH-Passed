@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: magiskssh-passed-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   UPSTREAM_REPOSITORY: https://gitlab.com/d4rcm4rc/MagiskSSH.git
   UPSTREAM_REF: 7594c5fe6a96df6167c83763505c8d6d32fca9e5
@@ -27,7 +31,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential make wget p7zip-full patch
+          sudo apt-get install -y build-essential make wget curl p7zip-full patch
 
       - name: Install pinned Android NDK
         shell: bash
@@ -52,6 +56,22 @@ jobs:
           git -C "$upstream" apply "$GITHUB_WORKSPACE/patches/0001-module-runtime.patch"
           echo "UPSTREAM_DIR=$upstream" >> "$GITHUB_ENV"
 
+      - name: Prefetch and verify upstream source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$UPSTREAM_DIR/dl"
+          declare -A urls=(
+            [openssh-10.5p1.tar.gz]=https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.5p1.tar.gz
+            [openssl-3.6.4.tar.gz]=https://www.openssl.org/source/openssl-3.6.4.tar.gz
+            [rsync-3.5.0.tar.gz]=https://download.samba.org/pub/rsync/src/rsync-3.5.0.tar.gz
+          )
+          for archive in "${!urls[@]}"; do
+            curl --fail --location --retry 5 --connect-timeout 20 --max-time 600 \
+              --output "$UPSTREAM_DIR/dl/$archive" "${urls[$archive]}"
+            (cd "$UPSTREAM_DIR/dl" && sha512sum -c "$UPSTREAM_DIR/checksums/$archive.sha512")
+          done
+
       - name: Prepare upstream OpenSSH source and apply source patch
         shell: bash
         run: |
@@ -71,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           build_log="$RUNNER_TEMP/magiskssh-build.log"
-          if ! make -C "$UPSTREAM_DIR" -f all_arches.mk -j2 zip 2>&1 | tee "$build_log"; then
+          if ! timeout 30m make -C "$UPSTREAM_DIR" -f all_arches.mk -j4 zip 2>&1 | tee "$build_log"; then
             error_line=$(grep -E 'error:|Error:|undefined reference|No rule to make|cannot find|FAILED' "$build_log" | tail -n 1 || true)
             if [ -n "$error_line" ]; then
               echo "::error title=MagiskSSH build failure::$error_line"
