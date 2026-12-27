@@ -1,0 +1,7 @@
+/build/
+/src/
+/upstream/
+*.zip
+*.tar.gz
+*.tar.bz2
+*.log

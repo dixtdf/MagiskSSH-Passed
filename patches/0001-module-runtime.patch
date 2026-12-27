@@ -1,0 +1,106 @@
+diff --git a/module_data/README.md b/module_data/README.md
+index 2258527..8e1c767 100644
+--- a/module_data/README.md
++++ b/module_data/README.md
+@@ -32,13 +32,20 @@ Updates can be installed from within Magisk Manager itself.
+ SSH keys can be put into `/data/ssh/root/.ssh/authorized_keys` and `/data/ssh/shell/.ssh/authorized_keys` using your favorite method of editing files.
+ Note that this file must be owned by the respective user and should have `600` permissions (owner: rw, everyone else: nothing).
+ 
+-The sshd configuration file in `/data/ssh/sshd_config` can be edited as well, but please be aware that some features usually present in an OpenSSH installation may be missing. Most importantly, password login is not possible using this package.
++The sshd configuration file in `/data/ssh/sshd_config` can be edited as well, but please be aware that some features usually present in an OpenSSH installation may be missing. This build permits root password login. If no password record exists yet, the bootstrap password is `password`; change it immediately after the first login.
++
++The password is stored as a salted PBKDF2-SHA256 record at `/data/ssh/root/password` and is never stored in plaintext. Password authentication is restricted to the root account. From a root SSH session, run `sshpasswd` and enter the new password twice. New passwords must contain at least 8 characters. The command writes the record atomically and takes effect on the next login.
+ 
+ The ssh daemon automatically starts on device boot. If this is undesired, you can create a file `/data/ssh/no-autostart`. It will not start the service then.
+ 
+ ## Usage
+ 
+-Once you have written a valid SSH public key into an `authorized_keys` file (see section 'Configuration' above), you can connect to the device using `ssh shell@<device_ip>` (unprivileged access) or `ssh root@<device_ip>` (privileged access), while supplying the correct private key. You will drop into a shell on the device. sftp and rsync should work as usual.
++Once you have written a valid SSH public key into an `authorized_keys` file (see section 'Configuration' above), you can connect to the device using `ssh shell@<device_ip>` (unprivileged access) or `ssh root@<device_ip>` (privileged access), while supplying the correct private key. You can also use `ssh root@<device_ip>` with the bootstrap password `password` on the first login. You will drop into a shell on the device. sftp and rsync should work as usual.
++
++After the first password login, change the password before exposing SSH to any network:
++
++    ssh root@<device_ip>
++    sshpasswd
+ 
+ If you want to manually start/stop the sshd-service, you may do so using `/data/adb/modules/ssh/opensshd.init start` and `/data/adb/modules/ssh/opensshd.init stop`. This is usually not necessary but may be useful if you use the `no-autostart` file described earlier.
+ Note that the `opensshd.init` script may be in a different place on your device. Magisk explicitly does not give any guarantees about the install location and is free to change it.
+diff --git a/module_data/common/sshd_config b/module_data/common/sshd_config
+index 9a8111e..06ab933 100644
+--- a/module_data/common/sshd_config
++++ b/module_data/common/sshd_config
+@@ -30,7 +30,7 @@
+ # Authentication:
+ 
+ #LoginGraceTime 2m
+-#PermitRootLogin prohibit-password
++PermitRootLogin yes
+ #StrictModes yes
+ #MaxAuthTries 6
+ #MaxSessions 10
+@@ -55,7 +55,7 @@
+ #IgnoreRhosts yes
+ 
+ # To disable tunneled clear text passwords, change to no here!
+-PasswordAuthentication no
++PasswordAuthentication yes
+ #PermitEmptyPasswords no
+ 
+ # Change to no to disable s/key passwords
+diff --git a/module_data/install.sh b/module_data/install.sh
+index c2e9b5c..064ed1a 100644
+--- a/module_data/install.sh
++++ b/module_data/install.sh
+@@ -148,7 +148,7 @@ on_install() {
+   mv "$TMPDIR/arch/$ARCH/bin"/* "$MODPATH/system/usr/libexec/ssh-core"
+ 
+   ui_print "[3/7] Configuring library path wrapper"
+-  for f in scp sftp sftp-server ssh ssh-keygen sshd sshd-session sshd-auth rsync; do
++  for f in scp sftp sftp-server ssh ssh-keygen sshd sshd-session sshd-auth sshpasswd rsync; do
+     ln -s /system/usr/libexec/ssh-core/wrapper "$MODPATH/system/bin/$f"
+   done
+ 
+@@ -165,6 +165,18 @@ on_install() {
+     mv "$TMPDIR/common/sshd_config" '/data/ssh/'
+   fi
+ 
++  # Apply this project's authentication policy to an existing installation too.
++  # The upstream installer intentionally preserves an old sshd_config, which
++  # would otherwise leave password authentication disabled after an upgrade.
++  sed -i \
++    -e 's/^[[:space:]#]*PermitRootLogin[[:space:]].*/PermitRootLogin yes/' \
++    -e 's/^[[:space:]#]*PasswordAuthentication[[:space:]].*/PasswordAuthentication yes/' \
++    /data/ssh/sshd_config
++  grep -q '^PermitRootLogin yes$' /data/ssh/sshd_config || \
++    echo 'PermitRootLogin yes' >> /data/ssh/sshd_config
++  grep -q '^PasswordAuthentication yes$' /data/ssh/sshd_config || \
++    echo 'PasswordAuthentication yes' >> /data/ssh/sshd_config
++
+   # Make sure both authorized_keys files exist and have the right permissions
+   # This prevents an issue where one or both authorized_keys files do not have the right permission
+   ui_print "[6/7] Ensuring authorized_keys file exist"
+diff --git a/openssh.mk b/openssh.mk
+index c0114ec..3523ecc 100644
+--- a/openssh.mk
++++ b/openssh.mk
+@@ -12,6 +12,7 @@ LDFLAGS+=-L$(BUILD_DIR)/openssl/
+ 
+ PACKAGE_INSTALLED_FILES:= $(BUILD_DIR)/usr/bin/ssh          \
+                           $(BUILD_DIR)/usr/bin/sshd         \
++                          $(BUILD_DIR)/usr/bin/sshpasswd    \
+                           $(BUILD_DIR)/usr/bin/sshd-session \
+                           $(BUILD_DIR)/usr/bin/sshd-auth    \
+                           $(BUILD_DIR)/usr/bin/sftp         \
+@@ -61,6 +62,11 @@ $(BUILD_DIR)/usr/bin/sshd: $(BUILD_DIR)/$(PACKAGE)/stamp.built
+ 	cp -u "$(BUILD_DIR)/$(PACKAGE)/sshd" "$(BUILD_DIR)/usr/bin/"
+ 	$(STRIP) "$(BUILD_DIR)/usr/bin/sshd"
+ 
++$(BUILD_DIR)/usr/bin/sshpasswd: $(BUILD_DIR)/$(PACKAGE)/stamp.built
++	mkdir -p $(BUILD_DIR)/usr/bin/
++	cp -u "$(BUILD_DIR)/$(PACKAGE)/sshpasswd" "$(BUILD_DIR)/usr/bin/"
++	$(STRIP) "$(BUILD_DIR)/usr/bin/sshpasswd"
++
+ $(BUILD_DIR)/usr/bin/sshd-session: $(BUILD_DIR)/$(PACKAGE)/stamp.built
+ 	mkdir -p $(BUILD_DIR)/usr/bin/
+ 	cp -u "$(BUILD_DIR)/$(PACKAGE)/sshd-session" "$(BUILD_DIR)/usr/bin/"
+
