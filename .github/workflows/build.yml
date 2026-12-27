@@ -65,6 +65,7 @@ jobs:
             [openssh-10.5p1.tar.gz]=https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.5p1.tar.gz
             [openssl-3.6.4.tar.gz]=https://www.openssl.org/source/openssl-3.6.4.tar.gz
             [rsync-3.5.0.tar.gz]=https://download.samba.org/pub/rsync/src/rsync-3.5.0.tar.gz
+            [magisk_installer-v24.1.sh]=https://raw.githubusercontent.com/topjohnwu/Magisk/v24.1/scripts/module_installer.sh
           )
           for archive in "${!urls[@]}"; do
             curl --fail --location --retry 5 --connect-timeout 20 --max-time 600 \
