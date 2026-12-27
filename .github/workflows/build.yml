@@ -106,7 +106,11 @@ jobs:
           fi
           package=$(find "$UPSTREAM_DIR" -maxdepth 1 -type f -name 'magisk_ssh_*.zip' -print -quit)
           test -n "$package"
-          unzip -l "$package" | grep -q 'arch/arm/bin/sshpasswd'
+          unzip -p "$package" module.prop | grep -q '^version=v0.28-passed.1$'
+          unzip -p "$package" module.prop | grep -q '^versionCode=2801$'
+          for arch in arm arm64 x86 x86_64; do
+            unzip -l "$package" | grep -q "arch/$arch/bin/sshpasswd"
+          done
           unzip -l "$package" | grep -q 'common/sshd_config'
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp "$package" "$GITHUB_WORKSPACE/out/"

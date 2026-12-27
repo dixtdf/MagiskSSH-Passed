@@ -1,3 +1,18 @@
+diff --git a/module_data/module.prop b/module_data/module.prop
+index cfb695b..1a4d5bb 100644
+--- a/module_data/module.prop
++++ b/module_data/module.prop
+@@ -1,7 +1,7 @@
+ id=ssh
+ name=SSH for Magisk
+-version=v0.28
+-versionCode=28
++version=v0.28-passed.1
++versionCode=2801
+ author=D4rCM4rC and Contributors
+ description=OpenSSH and Rsync bundled with simple start scripts for Android with Magisk
+ updateJson=https://gitlab.com/d4rcm4rc/MagiskSSH/-/raw/main/update.json
+
 diff --git a/module_data/README.md b/module_data/README.md
 index 2258527..8e1c767 100644
 --- a/module_data/README.md
