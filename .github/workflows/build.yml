@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make -C "$UPSTREAM_DIR" -f all_arches.mk prepare_arm_openssh
+          make -C "$UPSTREAM_DIR" -f all_arches.mk prepare_openssh
           source_dir="$UPSTREAM_DIR/src/openssh/openssh-10.5p1"
           test -d "$source_dir"
           patch --batch --forward --strip=1 -d "$source_dir" \
